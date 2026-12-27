@@ -60,14 +60,12 @@ def is_equal(a, b):
             and all(is_equal(_a, _b) for _a, _b in zip(a, b))
         )
     elif isinstance(a, Mapping) or isinstance(b, Mapping):
-        a_keys = a.keys()
-        b_keys = b.keys()
         return (
             isinstance(a, type(b))
             and isinstance(b, type(a))
             and len(a) == len(b)
-            and a_keys == b_keys
-            and all(is_equal(a[k], b[k]) for k in a_keys)
+            and a.keys() == b.keys()
+            and all(is_equal(a[k], b[k]) for k in a)
         )
     else:
         return a == b

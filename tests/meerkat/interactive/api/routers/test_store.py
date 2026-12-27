@@ -31,3 +31,42 @@ def test_store():
 @reactive
 def unary_op(value):
     return value + 3
+
+
+@reactive
+def is_null(value):
+    return value is None
+
+
+def test_store_explicit_null():
+    store = Store("icon")
+    derived = is_null(store)
+    url = f"/store/{store.id}/update/"
+
+    response = client.post(url, json={"value": None})
+    assert response.status_code == 200
+    assert store.value is None
+    assert derived.value is True
+
+    response = client.post(url, json={"value": None})
+    assert response.status_code == 200
+    assert response.json() == []
+
+    response = client.post(url, json={"value": {"icon": "star"}})
+    assert response.status_code == 200
+    assert store.value == {"icon": "star"}
+    assert derived.value is False
+
+    response = client.post(url, json={"value": None})
+    assert response.status_code == 200
+    assert store.value is None
+    assert derived.value is True
+
+
+@pytest.mark.parametrize("payload", [{}, {"other": None}])
+def test_store_missing_value(payload):
+    store = Store("icon")
+    response = client.post(f"/store/{store.id}/update/", json=payload)
+
+    assert response.status_code == 422
+    assert store.value == "icon"

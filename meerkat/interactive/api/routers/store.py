@@ -1,10 +1,12 @@
 import logging
 import traceback
+from typing import Any
 
-from fastapi import HTTPException
+from fastapi import Depends, HTTPException
 from fastapi.encoders import jsonable_encoder
+from pydantic import BaseModel, Field
 
-from meerkat.interactive.endpoint import Endpoint, endpoint
+from meerkat.interactive.endpoint import endpoint
 from meerkat.interactive.graph import Store, trigger
 from meerkat.interactive.modification import StoreModification
 from meerkat.interactive.utils import get_custom_json_encoder, is_equal
@@ -17,11 +19,21 @@ torch = LazyLoader("torch")
 logger = logging.getLogger(__name__)
 
 
+class StoreUpdate(BaseModel):
+    """A store update must include a value, which can be null."""
+
+    value: Any = Field(...)
+
+
+def _get_value(update: StoreUpdate):
+    return update.value
+
+
 # KG: do not use -> List[Modification] as the return type for the `update`
 # fn. This causes Pydantic to drop several fields from the
 # StoreModification object (it only ends up sending the ids).
 @endpoint(prefix="/store", route="/{store}/update/")
-def update(store: Store, value=Endpoint.EmbeddedBody()):
+def update(store: Store, value=Depends(_get_value)):
     """Triggers the computational graph when a store on the frontend
     changes."""
 
