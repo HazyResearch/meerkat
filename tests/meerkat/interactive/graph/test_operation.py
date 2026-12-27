@@ -1,3 +1,5 @@
+import numpy as np
+
 import meerkat as mk
 
 
@@ -62,3 +64,21 @@ def test_instance_method_with_skip():
     # so the value should stay 7, not update to 5.
     set_xy(y, 2)
     assert result == 5
+
+
+def test_array_in_tuple_result():
+    @mk.gui.reactive()
+    def make_array(value):
+        return (np.array([value, 0]),)
+
+    @mk.endpoint()
+    def update(source: mk.Store, value: int):
+        source.set(value)
+
+    source = mk.Store(1)
+    result = make_array(source)
+    original = result.value
+    update(source, 1)
+    assert result.value is original
+    update(source, 2)
+    np.testing.assert_array_equal(result.value[0], [2, 0])

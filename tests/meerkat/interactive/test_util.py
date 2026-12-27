@@ -1,11 +1,12 @@
 import numpy as np
+import pandas as pd
 import pytest
 import torch
 from fastapi.encoders import jsonable_encoder
 
 from meerkat.interactive.app.src.lib.component.core.match import MatchCriterion
 from meerkat.interactive.graph.store import Store
-from meerkat.interactive.utils import get_custom_json_encoder
+from meerkat.interactive.utils import get_custom_json_encoder, is_equal
 
 
 @pytest.mark.parametrize(
@@ -80,3 +81,25 @@ def test_custom_json_encoder_custom_objects(obj, expected, use_store: bool):
 def test_custom_json_encoder_nested_stores(obj, expected):
     out = jsonable_encoder(obj, custom_encoder=get_custom_json_encoder())
     np.testing.assert_equal(out, expected)
+
+
+@pytest.mark.parametrize(
+    "left,right,equal",
+    [
+        (np.array([0, 1]), np.array([0, 1]), True),
+        (np.array([1]), np.array([[1]]), False),
+        (np.array([1]), np.array([1.0]), False),
+        (np.array(0), np.array(1), False),
+        (np.array(["a"]), np.array(["a"]), True),
+        (pd.Series([1]), pd.Series([1], index=[2]), False),
+        (pd.Series([1, None]), pd.Series([1, None]), True),
+        (pd.Series([pd.NA], dtype="Int64"), pd.Series([2], dtype="Int64"), False),
+        (torch.tensor([0, 1]), torch.tensor([0, 1]), True),
+        (torch.tensor([1, 2]), torch.tensor([2, 1]), False),
+        (torch.tensor([1]), torch.tensor([1.0]), False),
+        (torch.tensor([1]), np.array([1]), False),
+    ],
+)
+def test_is_equal_nested_values(left, right, equal):
+    assert is_equal(({"x": [left]},), ({"x": [right]},)) is equal
+    assert is_equal(right, left) is equal

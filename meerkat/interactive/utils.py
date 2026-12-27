@@ -1,3 +1,4 @@
+import sys
 from typing import Callable, Dict, Mapping, Type
 
 import numpy as np
@@ -49,9 +50,14 @@ def is_equal(a, b):
         True if the objects are equal, False otherwise.
     """
     if isinstance(a, np.ndarray) or isinstance(b, np.ndarray):
-        return isinstance(a, type(b)) and isinstance(b, type(a)) and np.all(a, b)
+        return (
+            isinstance(a, type(b))
+            and isinstance(b, type(a))
+            and a.dtype == b.dtype
+            and np.array_equal(a, b)
+        )
     elif isinstance(a, pd.Series) or isinstance(b, pd.Series):
-        return isinstance(a, type(b)) and isinstance(b, type(a)) and np.all(a == b)
+        return isinstance(a, type(b)) and isinstance(b, type(a)) and a.equals(b)
     elif isinstance(a, (list, tuple)) or isinstance(b, (list, tuple)):
         return (
             isinstance(a, type(b))
@@ -68,6 +74,17 @@ def is_equal(a, b):
             and len(a) == len(b)
             and a_keys == b_keys
             and all(is_equal(a[k], b[k]) for k in a_keys)
+        )
+    # Avoid importing the optional torch dependency for ordinary scalars.
+    elif "torch" in sys.modules and (
+        isinstance(a, torch.Tensor) or isinstance(b, torch.Tensor)
+    ):
+        return (
+            isinstance(a, type(b))
+            and isinstance(b, type(a))
+            and a.dtype == b.dtype
+            and a.device == b.device
+            and torch.equal(a, b)
         )
     else:
         return a == b
